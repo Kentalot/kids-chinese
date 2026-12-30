@@ -1355,6 +1355,20 @@ const SAYB={"爪":"找","干":"甘","曰":"約","隹":"追","耒":"壘","舛":"�
 let SAYZ=null;function sayZ(z){if(!SAYZ){SAYZ={};const add=ch=>{const r=ZYT[ch];if(r&&r.length===1&&!SAYZ[r[0]])SAYZ[r[0]]=ch;};Object.keys(LZ).forEach(add);Object.keys(ZYT).forEach(add);}return SAYZ[z];}
 /* 朗讀內容照字卡上標的注音（Ashley 2026-11-09）：生字、部首、造詞、字義。多音字依注音換成只有那個讀音的常用字（長 ㄓㄤˇ→掌），語音才不會念錯；輕聲照原字 */
 function spkCh(ch,z){if(!z||z[0]==="˙"||!(ZYT[ch]&&ZYT[ch].length>1)||ZYT[ch][0]===z)return ch;return sayZ(z)||ch;}   /* 常用讀音（第一個）照原字念，語音才會照詞念（剛強不會變剛牆，Ashley 2026-11-15） */
+/* 筆順練習紙：單個注音符號念音（ㄅㄛ…），整個音節念對應國字（如 ㄧㄚ→鴨） */
+const ALL_BPMF=new Set("ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ");
+const isZySym=ch=>ALL_BPMF.has(ch);
+const isZyStr=s=>/^[˙ˊˇˋㄅ-ㄩ]+$/.test(s);
+const ZY_READ={"ㄅ":"八","ㄆ":"坡","ㄇ":"摸","ㄈ":"佛","ㄉ":"得","ㄊ":"特","ㄋ":"呢","ㄌ":"勒","ㄍ":"哥","ㄎ":"科","ㄏ":"喝","ㄐ":"雞","ㄑ":"七","ㄒ":"西","ㄓ":"知","ㄔ":"吃","ㄕ":"獅","ㄖ":"日","ㄗ":"資","ㄘ":"次","ㄙ":"絲","ㄧ":"衣","ㄨ":"烏","ㄩ":"魚","ㄚ":"丫","ㄛ":"喔","ㄜ":"婀","ㄝ":"耶","ㄞ":"哀","ㄟ":"欸","ㄠ":"凹","ㄡ":"歐","ㄢ":"安","ㄣ":"恩","ㄤ":"骯","ㄥ":"鞥","ㄦ":"兒"};
+const ZY_Z={"ㄅ":"ㄅㄛ","ㄆ":"ㄆㄛ","ㄇ":"ㄇㄛ","ㄈ":"ㄈㄛ","ㄉ":"ㄉㄜ","ㄊ":"ㄊㄜ","ㄋ":"ㄋㄜ","ㄌ":"ㄌㄜ","ㄍ":"ㄍㄜ","ㄎ":"ㄎㄜ","ㄏ":"ㄏㄜ","ㄐ":"ㄐㄧ","ㄑ":"ㄑㄧ","ㄒ":"ㄒㄧ","ㄓ":"ㄓ","ㄔ":"ㄔ","ㄕ":"ㄕ","ㄖ":"ㄖ","ㄗ":"ㄗ","ㄘ":"ㄘ","ㄙ":"ㄙ","ㄧ":"ㄧ","ㄨ":"ㄨ","ㄩ":"ㄩ","ㄚ":"ㄚ","ㄛ":"ㄛ","ㄜ":"ㄜ","ㄝ":"ㄝ","ㄞ":"ㄞ","ㄟ":"ㄟ","ㄠ":"ㄠ","ㄡ":"ㄡ","ㄢ":"ㄢ","ㄣ":"ㄣ","ㄤ":"ㄤ","ㄥ":"ㄥ","ㄦ":"ㄦ"};
+function spkZySym(sym){const b=sym.replace(/[ˊˇˋ˙]/g,"");const h=ZY_READ[b];if(!h)return"";const z=ZY_Z[b]||"";return spkCh(h,z)||h;}
+function spkStroke(x){const ch=x.c,z=x.z||"";if(x.w&&/[一-鿿㐀-䶿]/.test(x.w))return spkCh(x.w,z);
+  if(/[一-鿿㐀-䶿]/.test(ch))return spkCh(ch,z);
+  if(isZyStr(ch)){const plain=ch.replace(/[ˊˇˋ˙]/g,"");if(plain.length===1)return spkZySym(ch);
+    const hit=((ZYI[plain]||[]).find(e=>e.z===ch)||(ZYI[plain]||[])[0]);if(hit)return spkCh(hit.c,hit.z);
+    return sayZ(ch)||sayZ(plain)||"";}
+  return "";}
+function strokeCanSay(x){return x&&( /[一-鿿㐀-䶿]/.test(x.c)||isZyStr(x.c)||x.w&&/[一-鿿㐀-䶿]/.test(x.w));}
 const zOf=e=>{const v=e.querySelector(".zv");return v?v.textContent.replace(/\s/g,""):"";};
 const spkZC=root=>[...root.querySelectorAll(".zc1,.zp")].map(e=>e.classList.contains("zp")?e.textContent:spkCh(e.querySelector("b").textContent,zOf(e))).join("");
 function cardText(c,g,cd,D){   /* Ashley 指定：呼，部首，口部。打招呼、呼吸、呼一口氣。其他讀音先念讀音、再念語詞 */
@@ -2196,7 +2210,7 @@ const SB=(()=>{
       b.onclick=()=>pick(i);E.strip.appendChild(b);});
     let n=0,d=0;list.forEach(x=>{if(BEST[x.c])d++;if(BEST[x.c]===3)n++;});E.score.textContent=`完成 ${d} / ${list.length} 字・三顆星 ${n} 字`;}   /* 原本只顯示三顆星數，網友以為只有一個字寫對 */
   function pick(i,quiet){idx=i;const x=list[i];ch=x.c;strokes=SDATA[ch];ol=outlines(ch);if(ol&&ol.length!==strokes.length)ol=null;done=0;miss=0;peek=false;missHere=0;hintStroke=-1;animToken++;busy=false;
-    E.big.textContent=ch;E.zy.textContent=x.z||"";{const sb=E.board.parentNode.parentNode.querySelector('[data-a="say"]');if(sb)sb.hidden=!(typeof TTS!=="undefined"&&TTS)||!/[一-鿿㐀-䶿]/.test(ch);}E.stars.textContent="";strokeStart=ch;
+    E.big.textContent=ch;E.zy.textContent=x.z||"";{const sb=E.board.parentNode.parentNode.querySelector('[data-a="say"]');if(sb){sb.hidden=!(typeof TTS!=="undefined"&&TTS)||!strokeCanSay(x);sb.textContent=(isZyStr(ch)&&!/^[一-鿿㐀-䶿]/.test(ch))?"聽讀音":"聽這個字的讀音";}}E.stars.textContent="";strokeStart=ch;
     [...E.strip.children].forEach((b,j)=>b.toggleAttribute("aria-current",j===i));
     const cb=E.strip.children[i];if(cb&&cb.scrollIntoView)cb.scrollIntoView({block:"nearest",inline:"nearest"});
     updInfo();draw();
@@ -2242,8 +2256,8 @@ const SB=(()=>{
          play:q('[data-a="play"]'),tour:q('[data-a="tour"]'),ans:q('[data-a="ans"]'),mP:q('[data-m="prac"]'),mT:q('[data-m="test"]')};
       ctx=E.cv.getContext("2d");bindCanvas();
       q('[data-a="play"]').onclick=()=>{setTour(false);playAll();};
-      /* 單字朗讀（網友建議 2026-12-25：識字量少、注音還不熟的孩子點一下就能聽讀音）：照這個字標的注音念，多音字換成同音常用字（spkCh），語音才不會念錯 */
-      const sb=q('[data-a="say"]');sb.hidden=!(typeof TTS!=="undefined"&&TTS);sb.onclick=()=>{if(!/[一-鿿㐀-䶿]/.test(ch))return;gcEv("功能/筆順朗讀");const x=list[idx]||{};say(spkCh(ch,x.z||""));};q('[data-a="tour"]').onclick=()=>playLesson();
+      /* 單字朗讀：國字照標音念；注音符號念音；整個音節念對應國字（網友建議 2026-12-25） */
+      const sb=q('[data-a="say"]');sb.hidden=!(typeof TTS!=="undefined"&&TTS);sb.onclick=()=>{const x=list[idx]||{};const t=spkStroke(x);if(!t)return;gcEv(/[一-鿿㐀-䶿]/.test(x.c)||x.w?"功能/筆順朗讀":"功能/注音朗讀");say(t);};q('[data-a="tour"]').onclick=()=>playLesson();
       q('[data-a="ans"]').onclick=()=>{peek=true;E.stars.textContent="";playAll("這是正確筆順，看完再從第 1 畫寫一次。");};
       q('[data-a="redo"]').onclick=()=>{animToken++;busy=false;done=0;miss=0;peek=false;missHere=0;hintStroke=-1;E.stars.textContent="";draw();updInfo();setMsg("重新開始，從第 1 畫寫起。");};
       q('[data-a="next"]').onclick=()=>{if(idx<list.length-1)pick(idx+1);};
@@ -2267,7 +2281,10 @@ function zyMount(m,syms,title){const sg=el("div","seg");sg.setAttribute("role","
   sg.innerHTML=[[false,"線上照筆順寫"],[true,"印筆順練習紙"]].map(([k,n])=>`<button type="button" data-zsh="${k}" aria-pressed="${ZYSHEET===k}">${n}</button>`).join("");
   sg.querySelectorAll("[data-zsh]").forEach(b=>b.onclick=()=>{ZYSHEET=b.dataset.zsh==="true";render();});m.appendChild(sg);
   const ok=[...syms].filter(c=>SDATA[c]);
-  if(!ZYSHEET){SB.mount(m,ok.map(c=>({c,z:"",k:"s"})));return;}
+  if(!ZYSHEET){SB.mount(m,ok.map(c=>{
+    const plain=c.replace(/[ˊˇˋ˙]/g,"");if(plain.length>1){const hit=(ZYI[plain]||[]).find(e=>e.z===c)||(ZYI[plain]||[])[0];
+      return {c,z:c,k:"s",w:hit?hit.c:""};}
+    return {c,z:"",k:"s"};}));return;}
   const pages=el("div","pages");m.appendChild(pages);$("pagesize").textContent="@page{size:A4 portrait;margin:0}";
   pgNo(nameSheets(ok,title)).forEach(s=>{const sc=el("div","scale");sc.appendChild(s);pages.appendChild(sc);});fit();}
 function zyStroke(m,back){const top=el("div","row");top.style.margin="10px 0";
